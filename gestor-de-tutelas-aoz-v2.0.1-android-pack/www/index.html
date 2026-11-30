@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestor Legal Pro - Trazabilidad Procesal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #f4f6f9;
+            --surface: #ffffff;
+            --text: #202124;
+            --text-secondary: #5f6368;
+            --primary: #1a73e8;
+            --border: #dadce0;
+            --danger: #d93025;
+            --success: #137333;
+            --warning: #f29900;
+            --stage-bg: #f8f9fa;
+        }
+        [data-theme="dark"] {
+            --bg-color: #121212;
+            --surface: #1e1e1e;
+            --text: #e8eaed;
+            --text-secondary: #9aa0a6;
+            --primary: #8ab4f8;
+            --border: #3c4043;
+            --danger: #f28b82;
+            --success: #81c995;
+            --warning: #fcd116;
+            --stage-bg: #28292c;
+        }
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text);
+            margin: 0;
+            padding: 15px;
+            transition: background 0.3s, color 0.3s;
+        }
+        .container { max-width: 950px; margin: 0 auto; }
+        
+        header { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            margin-bottom: 16px; 
+            border-bottom: 1px solid var(--border); 
+            padding-bottom: 12px; 
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        h1 { font-size: 19px; margin: 0; display: flex; align-items: center; gap: 6px; }
+        
+        .header-right { display: flex; align-items: center; gap: 8px; }
+        .live-clock {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--primary);
+            background: var(--surface);
+            padding: 6px 10px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+        }
+
+        .btn { background: var(--primary); color: white; border: none; padding: 10px 14px; border-radius: 6px; cursor: pointer; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; font-size: 14px; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-warning { background: var(--warning); color: #202124; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border); width: auto; }
+        .btn-sm { padding: 6px 10px; font-size: 12px; width: auto; }
+        
+        .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 15px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+        .card-header { display: flex; justify-content: space-between; align-items: center; cursor: pointer; user-select: none; }
+        .card-header h3 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 16px; }
+
+        .grid-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+        @media (max-width: 500px) { .grid-buttons { grid-template-columns: 1fr; } }
+
+        input, select { width: 100%; padding: 10px; margin-top: 5px; margin-bottom: 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); box-sizing: border-box; font-size: 14px; }
+        label { font-weight: 500; font-size: 13px; color: var(--text-secondary); }
+        
+        /* TARJETA DE PROCESO PLEGABLE (ACORDEÓN TÁCTIL) */
+        .process-card {
+            background: rgba(26, 115, 232, 0.05);
+            border: 1px solid var(--border);
+            border-left: 5px solid var(--primary);
+            border-radius: 8px;
+            margin-bottom: 14px;
+            overflow: hidden;
+            transition: all 0.2s;
+        }
+        .process-card.tutela { border-left-color: var(--danger); background: rgba(217, 48, 37, 0.06); }
+        .process-card.warning-box { border-left-color: var(--warning); background: rgba(242, 153, 0, 0.06); }
+        
+        .process-header {
+            padding: 12px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+            gap: 10px;
+        }
+        .process-body {
+            padding: 0 14px 14px 14px;
+            border-top: 1px solid var(--border);
+            display: none;
+        }
+        .process-body.open { display: block; padding-top: 12px; }
+
+        /* ETAPAS DENTRO DEL PROCESO */
+        .stage-box {
+            background: var(--stage-bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 10px;
+            margin-bottom: 10px;
+            position: relative;
+        }
+        .stage-badge {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 4px;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+        }
+        .badge-radicacion { background: #e8f0fe; color: #1967d2; }
+        .badge-reparto { background: #f3e8fd; color: #7627bb; }
+        .badge-admitida { background: #e6f4ea; color: #137333; }
+        .badge-alcance { background: #e4f7fb; color: #007b83; }
+        .badge-noaceptada { background: #fce8e6; color: #c5221f; }
+        .badge-impugnacion { background: #fef7e0; color: #b06000; }
+        .badge-final { background: #202124; color: #ffffff; }
+
+        @keyframes titilar {
+            0% { opacity: 1; }
+            50% { opacity: 0.45; }
+            100% { opacity: 1; }
+        }
+        .titilando-alerta { animation: titilar 0.8s infinite ease-in-out; border: 2px dashed var(--danger) !important; background: rgba(217, 48, 37, 0.14) !important; }
+        .titilando-advertencia { animation: titilar 1.2s infinite ease-in-out; border: 2px dashed var(--warning) !important; }
+
+        .actions-group { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+        
+        /* CALENDARIO */
+        .calendar-dropdown { display: none; margin-top: 12px; border-top: 1px solid var(--border); padding-top: 12px; }
+        .cal-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; margin-bottom: 10px; }
+        .cal-day-header { font-weight: bold; font-size: 11px; color: var(--text-secondary); }
+        .cal-cell { padding: 6px; font-size: 12px; background: var(--bg-color); border-radius: 4px; border: 1px solid var(--border); }
+        .cal-cell.holiday { background: rgba(217, 48, 37, 0.15); color: var(--danger); font-weight: bold; }
+
+        .task-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); gap: 10px; }
+        .task-item.completed { opacity: 0.6; text-decoration: line-through; background: rgba(19, 115, 51, 0.05); }
+
+        /* MODALES (VISOR ARCHIVOS Y AGREGAR ETAPA) */
+        .modal-overlay { display: none; position: fixed; z-index: 9999; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.82); justify-content: center; align-items: center; flex-direction: column; padding: 15px; box-sizing: border-box; }
+        .modal-box { background: var(--surface); color: var(--text); width: 100%; max-width: 480px; border-radius: 10px; padding: 18px; border: 1px solid var(--border); max-height: 90vh; overflow-y: auto; }
+        #modal-archivo img, #modal-archivo iframe { max-width: 100%; max-height: 78vh; border-radius: 8px; border: 2px solid white; background: white; }
+    </style>
+</head>
+<body data-theme="light">
+    <div class="container">
+        <header>
+            <h1><span class="material-icons" style="color: #1a73e8;">gavel</span> Gestor Legal Pro</h1>
+            <div class="header-right">
+                <div id="live-clock" class="live-clock">00:00:00</div>
+                <button id="btn-mute" class="btn btn-outline btn-sm" onclick="toggleMute()" title="Silenciar/Activar Alarma">
+                    <span class="material-icons" id="mute-icon">volume_up</span>
+                </button>
+                <button class="btn btn-outline btn-sm" onclick="toggleTheme()" title="Modo Claro/Oscuro">
+                    <span class="material-icons" id="theme-icon">dark_mode</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- BARRA DE ALARMA ACTIVA (APARECE SI SUENA) -->
+        <div id="alarm-banner" style="display:none; background: var(--danger); color: white; padding: 12px; border-radius: 8px; margin-bottom: 15px; text-align: center; font-weight: bold;">
+            🚨 ¡ALERTA DE PLAZO VENCIDO!
+            <button class="btn" style="background: white; color: var(--danger); margin-top: 8px; font-weight: 700;" onclick="silenciarAlarmaActual()">🔕 APAGAR SONIDO DE ALARMA</button>
+        </div>
+
+        <!-- ACCIONES GLOBALES: PDF Y RESET -->
+        <div class="card" style="padding: 12px; display: flex; gap: 10px; flex-wrap: wrap;">
+            <button class="btn btn-success" style="flex: 1;" onclick="generarPDFRegistro()"><span class="material-icons">picture_as_pdf</span> Reporte PDF</button>
+            <button class="btn btn-danger" style="width: auto;" onclick="resetearSistema()"><span class="material-icons">delete_sweep</span> Reset Total</button>
+        </div>
+
+        <!-- CALENDARIO INTERACTIVO COLOMBIA -->
+        <div class="card">
+            <div class="card-header" onclick="toggleCalendario()">
+                <h3><span class="material-icons">event</span> Calendario y Festivos Colombia</h3>
+                <span class="material-icons" id="cal-arrow">expand_more</span>
+            </div>
+            <div id="calendar-content" class="calendar-dropdown">
+                <div class="cal-nav">
+                    <button class="btn btn-outline btn-sm" onclick="cambiarMes(-1)"><span class="material-icons">chevron_left</span> Ant.</button>
+                    <span id="current-month-label" style="font-weight: bold; font-size: 15px;"></span>
+                    <button class="btn btn-outline btn-sm" onclick="cambiarMes(1)">Sig. <span class="material-icons">chevron_right</span></button>
+                </div>
+                <div class="cal-grid" id="calendar-grid"></div>
+                <p style="font-size: 11px; color: var(--text-secondary); margin:0;">* Días en rojo: Festivos oficiales de Colombia.</p>
+            </div>
+        </div>
+
+        <!-- MÓDULO 1: INICIAR NUEVO TRÁMITE -->
+        <div class="card">
+            <h3 style="margin-top:0; font-size: 16px;">Nuevo Expediente / Trámite</h3>
+            <div class="grid-buttons">
+                <button class="btn" onclick="configurarTramite('peticion')">Derecho de Petición (15d)</button>
+                <button class="btn" onclick="configurarTramite('impugnacion')">Impugnación (3d)</button>
+                <button class="btn btn-warning" onclick="configurarTramite('revocatoria')">🔄 Revocatoria (5d)</button>
+                <button class="btn" onclick="configurarTramite('notificacion')">⚖️ Notificación Juzgado</button>
+                <button class="btn btn-success" onclick="configurarTramite('allegar')">📤 Allegar / Radicar</button>
+                <button class="btn btn-danger" onclick="configurarTramite('tutela')">🚨 Urgente Tutela (24h)</button>
+            </div>
+
+            <div id="form-container" style="display:none; margin-top: 15px; border-top: 1px solid var(--border); padding-top: 15px;">
+                <h4 id="form-title" style="margin-top:0; color: var(--primary);">Iniciar Trámite</h4>
+                
+                <label>Nombre del Expediente / Accionado</label>
+                <input type="text" id="proc-name" placeholder="Ej: Tutela EPS Sura - Salud...">
+
+                <label>Radicado Inicial (Opcional, puedes agregarlo después)</label>
+                <input type="text" id="proc-rad-init" placeholder="Ej: RAD-2026-001">
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div>
+                        <label>Entrada / Postura</label>
+                        <input type="datetime-local" id="proc-start-time">
+                    </div>
+                    <div>
+                        <label>Fecha Límite Inicial</label>
+                        <input type="datetime-local" id="proc-deadline">
+                    </div>
+                </div>
+
+                <label>Subir Pantallazo de Radicación Inicial (Opcional)</label>
+                <input type="file" id="proc-file-init" accept="image/*,application/pdf">
+
+                <div class="actions-group">
+                    <button class="btn" onclick="guardarProceso()"><span class="material-icons">add_to_queue</span> Crear Expediente</button>
+                    <button class="btn btn-outline" onclick="cancelarFormulario()">Cancelar</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- COLA DE EXPEDIENTES ACTIVOS (ACORDEÓN TÁCTIL) -->
+        <div class="card">
+            <h3 style="margin-top:0; font-size: 16px;">Expedientes Activos (Toca para abrir/cerrar)</h3>
+            <div id="queue-container">
+                <p style="color: var(--text-secondary); font-size: 14px;">No hay expedientes activos.</p>
+            </div>
+        </div>
+
+        <!-- TERCER MÓDULO: CUADERNO DE TAREAS Y CITAS -->
+        <div class="card">
+            <div class="card-header" onclick="toggleTareas()">
+                <h3><span class="material-icons">task_alt</span> Cuaderno de Tareas y Citas</h3>
+                <span class="material-icons" id="tasks-arrow">expand_more</span>
+            </div>
+            
+            <div id="tasks-content" class="calendar-dropdown">
+                <div style="margin-bottom: 15px;">
+                    <label>Descripción de la Tarea</label>
+                    <input type="text" id="task-desc" placeholder="Ej: Revisar correo juzgado...">
+                    <label>Hora de Cita o Meta</label>
+                    <input type="datetime-local" id="task-time">
+                    <button class="btn" onclick="agregarTarea()"><span class="material-icons">add</span> Añadir al Cuaderno</button>
+                </div>
+                
+                <div id="tasks-list-container">
+                    <p style="color: var(--text-secondary); font-size: 14px;">No hay tareas registradas.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PARA AGREGAR SIGUIENTE ETAPA PROCESAL -->
+    <div id="modal-etapa" class="modal-overlay">
+        <div class="modal-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <h3 style="margin:0; font-size:17px; color:var(--primary);">Agregar Etapa al Proceso</h3>
+                <button class="btn btn-outline btn-sm" onclick="cerrarModalEtapa()">✕</button>
+            </div>
+
+            <label>Selecciona la Etapa Procesal</label>
+            <select id="etapa-tipo" onchange="ajustarPlazoPorEtapa()">
+                <option value="reparto">⚖️ Reparto (Asignación de Juzgado)</option>
+                <option value="admitida">✅ Admitida (Auto Admisorio)</option>
+                <option value="alcance">📤 Envío de Alcance / Memorial</option>
+                <option value="noaceptada">❌ No Aceptada / Inadmitida / Rechazada</option>
+                <option value="impugnacion">🔄 Impugnación de Tutela / Recurso</option>
+                <option value="final">🏁 Respuesta / Fallo Final</option>
+            </select>
+
+            <label id="lbl-etapa-radicado">Número de Radicado Oficial / Despacho (Opcional)</label>
+            <input type="text" id="etapa-radicado" placeholder="Ej: 76001-40-03-012-2026-00452-00">
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div>
+                    <label>Fecha y Hora Entrada</label>
+                    <input type="datetime-local" id="etapa-start">
+                </div>
+                <div>
+                    <label id="lbl-etapa-deadline">Fecha y Hora Límite</label>
+                    <input type="datetime-local" id="etapa-deadline">
+                </div>
+            </div>
+
+            <label id="lbl-etapa-file">Adjuntar Soporte (Pantallazo o PDF)</label>
+            <input type="file" id="etapa-file" accept="image/*,application/pdf">
+
+            <div class="actions-group">
+                <button class="btn btn-success" onclick="guardarNuevaEtapa()">Guardar Etapa</button>
+                <button class="btn btn-outline" onclick="cerrarModalEtapa()">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL VISOR DE PANTALLAZO O PDF CON BOTÓN X -->
+    <div id="modal-archivo" class="modal-overlay">
+        <div style="width: 100%; max-width: 600px; display: flex; justify-content: flex-end; margin-bottom: 10px;">
+            <button class="btn btn-danger btn-sm" onclick="cerrarModalArchivo()">✕ Cerrar Vista</button>
+        </div>
+        <div id="visor-contenido" style="width:100%; display:flex; justify-content:center;"></div>
+    </div>
+
+    <script>
+        // RELOJ EN VIVO
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById('live-clock').innerText = now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit'});
+        }, 1000);
+
+        let fechaCalActual = new Date();
+        let procesosCola = JSON.parse(localStorage.getItem('gestor_procesos_v2')) || [];
+        let tareasDia = JSON.parse(localStorage.getItem('gestor_tareas_v2')) || [];
+        
+        // CONTROL DE AUDIO Y MUTE
+        let audioCtx = null;
+        let isMuted = JSON.parse(localStorage.getItem('gestor_muted')) || false;
+        let alarmaSonando = false;
+        let intervaloAlarma = null;
+        let alarmasSilenciadasIds = []; // Guarda IDs de etapas que el usuario ya silenció
+
+        function actualizarIconoMute() {
+            const icon = document.getElementById('mute-icon');
+            const btn = document.getElementById('btn-mute');
+            if (isMuted) {
+                icon.innerText = 'volume_off';
+                btn.style.borderColor = 'var(--danger)';
+                btn.style.color = 'var(--danger)';
+                detenerAudioFisico();
+            } else {
+                icon.innerText = 'volume_up';
+                btn.style.borderColor = 'var(--border)';
+                btn.style.color = 'var(--text)';
+            }
+        }
+        actualizarIconoMute();
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            localStorage.setItem('gestor_muted', JSON.stringify(isMuted));
+            actualizarIconoMute();
+        }
+
+        function iniciarAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+
+        function dispararAlarmaContinua() {
+            if (isMuted || alarmaSonando) return;
+            alarmaSonando = true;
+            document.getElementById('alarm-banner').style.display = 'block';
+            iniciarAudio();
+            
+            intervaloAlarma = setInterval(() => {
+                if (isMuted || !alarmaSonando || !audioCtx) return;
+                try {
+                    const now = audioCtx.currentTime;
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(784, now); // Sol5 agradable
+                    osc.frequency.setValueAtTime(1046.5, now + 0.25); // Do6
+                    gain.gain.setValueAtTime(0.25, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.6);
+                } catch(e) {}
+            }, 1100);
+        }
+
+        function detenerAudioFisico() {
+            alarmaSonando = false;
+            if (intervaloAlarma) clearInterval(intervaloAlarma);
+            document.getElementById('alarm-banner').style.display = 'none';
+        }
+
+        function silenciarAlarmaActual() {
+            const now = Date.now();
+            procesosCola.forEach(p => {
+                p.etapas.forEach(et => {
+                    if (et.tieneLimite && et.deadline < now && !alarmasSilenciadasIds.includes(et.id)) {
+                        alarmasSilenciadasIds.push(et.id);
+                    }
+                });
+            });
+            detenerAudioFisico();
+        }
+
+        function guardarEnMemoria() {
+            try {
+                localStorage.setItem('gestor_procesos_v2', JSON.stringify(procesosCola));
+                localStorage.setItem('gestor_tareas_v2', JSON.stringify(tareasDia));
+            } catch (e) {
+                alert("Aviso: La memoria local está llena por imágenes muy pesadas. Considera descargar el PDF y limpiar procesos antiguos.");
+            }
+        }
+
+        function resetearSistema() {
+            if(confirm("¿Estás SEGURO de borrar todos los expedientes y tareas? Esta acción no se puede deshacer.")) {
+                detenerAudioFisico();
+                localStorage.removeItem('gestor_procesos_v2');
+                localStorage.removeItem('gestor_tareas_v2');
+                procesosCola = [];
+                tareasDia = [];
+                renderCola();
+                renderTareas();
+            }
+        }
+
+        // CALENDARIO COLOMBIA
+        function generarCalendarioColombia() {
+            const year = fechaCalActual.getFullYear();
+            const month = fechaCalActual.getMonth();
+            const mesesNames = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+            document.getElementById('current-month-label').innerText = `${mesesNames[month]} ${year}`;
+
+            const festivos = [
+                `${year}-01-01`, `${year}-01-12`, `${year}-03-23`, `${year}-04-02`, 
+                `${year}-04-03`, `${year}-05-01`, `${year}-05-18`, `${year}-06-08`, 
+                `${year}-06-15`, `${year}-06-29`, `${year}-07-20`, `${year}-08-07`, 
+                `${year}-08-17`, `${year}-10-12`, `${year}-11-02`, `${year}-11-16`, 
+                `${year}-12-08`, `${year}-12-25`
+            ];
+
+            const firstDay = new Date(year, month, 1).getDay();
+            const totalDays = new Date(year, month + 1, 0).getDate();
+
+            let gridHtml = `
+                <div class="cal-day-header">Do</div><div class="cal-day-header">Lu</div><div class="cal-day-header">Ma</div>
+                <div class="cal-day-header">Mi</div><div class="cal-day-header">Ju</div><div class="cal-day-header">Vi</div><div class="cal-day-header">Sa</div>
+            `;
+
+            for (let i = 0; i < firstDay; i++) { gridHtml += `<div></div>`; }
+
+            const hoy = new Date();
+            for (let day = 1; day <= totalDays; day++) {
+                const dayStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const isHoliday = festivos.includes(dayStr);
+                const isToday = (day === hoy.getDate() && month === hoy.getMonth() && year === hoy.getFullYear()) ? `border: 2px solid var(--primary); font-weight:bold;` : '';
+                gridHtml += `<div class="cal-cell ${isHoliday ? 'holiday' : ''}" style="${isToday}">${day}</div>`;
+            }
+
+            document.getElementById('calendar-grid').innerHTML = gridHtml;
+        }
+
+        function cambiarMes(dir) {
+            fechaCalActual.setMonth(fechaCalActual.getMonth() + dir);
+            generarCalendarioColombia();
+        }
+        generarCalendarioColombia();
+
+        function toggleCalendario() {
+            const content = document.getElementById('calendar-content');
+            const arrow = document.getElementById('cal-arrow');
+            content.style.display = content.style.display === 'block' ? 'none' : 'block';
+            arrow.innerText = content.style.display === 'block' ? 'expand_less' : 'expand_more';
+        }
+
+        function toggleTareas() {
+            const content = document.getElementById('tasks-content');
+            const arrow = document.getElementById('tasks-arrow');
+            content.style.display = content.style.display === 'block' ? 'none' : 'block';
+            arrow.innerText = content.style.display === 'block' ? 'expand_less' : 'expand_more';
+        }
+
+        // FORMULARIO CREAR EXPEDIENTE INICIAL
+        function toLocalInputString(dateObj) {
+            return new Date(dateObj.getTime() - (dateObj.getTimezoneOffset() * 60000)).toISOString().slice(0, 16);
+        }
+
+        function configurarTramite(tipo) {
+            iniciarAudio();
+            document.getElementById('form-container').style.display = 'block';
+            const now = new Date();
+            document.getElementById('proc-start-time').value = toLocalInputString(now);
+
+            let deadline = new Date(now.getTime());
+            if (tipo === 'peticion') deadline.setDate(deadline.getDate() + 15);
+            else if (tipo === 'impugnacion') deadline.setDate(deadline.getDate() + 3);
+            else if (tipo === 'revocatoria') deadline.setDate(deadline.getDate() + 5);
+            else if (tipo === 'notificacion') deadline.setDate(deadline.getDate() + 2);
+            else if (tipo === 'allegar') deadline.setDate(deadline.getDate() + 1);
+            else if (tipo === 'tutela') deadline.setHours(deadline.getHours() + 24);
+            
+            document.getElementById('proc-deadline').value = toLocalInputString(deadline);
+            window.tipoActual = tipo;
+        }
+
+        function cancelarFormulario() {
+            document.getElementById('form-container').style.display = 'none';
+        }
+
+        function leerArchivoComoBase64(fileInput, callback) {
+            if (fileInput && fileInput.files && fileInput.files[0]) {
+                const file = fileInput.files[0];
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    callback({ data: e.target.result, type: file.type, name: file.name });
+                };
+                reader.readAsDataURL(file);
+            } else {
+                callback(null);
+            }
+        }
+
+        function guardarProceso() {
+            const name = document.getElementById('proc-name').value.trim();
+            const radInit = document.getElementById('proc-rad-init').value.trim();
+            const startTime = document.getElementById('proc-start-time').value;
+            const deadlineVal = document.getElementById('proc-deadline').value;
+            const fileInput = document.getElementById('proc-file-init');
+            
+            if(!name || !deadlineVal) { alert("Completa el nombre del expediente y la fecha límite."); return; }
+
+            leerArchivoComoBase64(fileInput, (archivoObj) => {
+                const nuevoProceso = {
+                    id: Date.now(),
+                    name: name,
+                    tipo: window.tipoActual,
+                    abierto: true, // Se crea abierto para verlo de inmediato
+                    etapas: [
+                        {
+                            id: Date.now() + 1,
+                            tipoEtapa: 'radicacion',
+                            tituloEtapa: 'Radicación Inicial',
+                            radicado: radInit,
+                            startTime: new Date(startTime).getTime(),
+                            deadline: new Date(deadlineVal).getTime(),
+                            tieneLimite: true,
+                            archivo: archivoObj
+                        }
+                    ]
+                };
+
+                procesosCola.push(nuevoProceso);
+                ordenarProcesos();
+                guardarEnMemoria();
+                
+                document.getElementById('form-container').style.display = 'none';
+                document.getElementById('proc-name').value = '';
+                document.getElementById('proc-rad-init').value = '';
+                document.getElementById('proc-file-init').value = '';
+                renderCola();
+            });
+        }
+
+        function obtenerProximaFechaLimite(proc) {
+            const limites = proc.etapas.filter(e => e.tieneLimite && e.deadline).map(e => e.deadline);
+            return limites.length > 0 ? Math.min(...limites) : Infinity;
+        }
+
+        function ordenarProcesos() {
+            procesosCola.sort((a, b) => obtenerProximaFechaLimite(a) - obtenerProximaFechaLimite(b));
+        }
+
+        // ACORDEÓN TÁCTIL ABRIR / CERRAR PROCESO
+        function toggleProcesoAcordeon(id) {
+            const proc = procesosCola.find(p => p.id === id);
+            if (proc) {
+                proc.abierto = !proc.abierto;
+                guardarEnMemoria();
+                renderCola();
+            }
+        }
+
+        // GESTIÓN DE ETAPAS ADICIONALES (REPARTO, ADMITIDA, ALCANCE, NO ACEPTADA, IMPUGNACIÓN, FINAL)
+        let procesoIdParaEtapa = null;
+
+        function abrirModalEtapa(procId) {
+            procesoIdParaEtapa = procId;
+            document.getElementById('etapa-tipo').value = 'admitida';
+            document.getElementById('etapa-radicado').value = '';
+            document.getElementById('etapa-file').value = '';
+            ajustarPlazoPorEtapa();
+            document.getElementById('modal-etapa').style.display = 'flex';
+        }
+
+        function cerrarModalEtapa() {
+            document.getElementById('modal-etapa').style.display = 'none';
+            procesoIdParaEtapa = null;
+        }
+
+        function ajustarPlazoPorEtapa() {
+            const tipo = document.getElementById('etapa-tipo').value;
+            const now = new Date();
+            document.getElementById('etapa-start').value = toLocalInputString(now);
+
+            const divDeadline = document.getElementById('etapa-deadline').parentElement;
+            const lblFile = document.getElementById('lbl-etapa-file');
+            let deadline = new Date(now.getTime());
+
+            if (tipo === 'reparto') {
+                divDeadline.style.display = 'none';
+                lblFile.innerText = 'Subir Comprobante de Reparto (Pantallazo/PDF)';
+            } else if (tipo === 'admitida') {
+                divDeadline.style.display = 'block';
+                deadline.setDate(deadline.getDate() + 10); // Plazo típico fallo tutela 10 días
+                lblFile.innerText = 'Subir Auto Admisorio (Pantallazo/PDF)';
+            } else if (tipo === 'alcance') {
+                divDeadline.style.display = 'none'; // Solo reloj de fecha/hora de envío y pantallazo
+                lblFile.innerText = 'Subir Pantallazo de Envío de Alcance';
+            } else if (tipo === 'noaceptada') {
+                divDeadline.style.display = 'block';
+                deadline.setDate(deadline.getDate() + 3); // 3 días para subsanar
+                lblFile.innerText = 'Subir Auto No Aceptada / Rechazo (PDF)';
+            } else if (tipo === 'impugnacion') {
+                divDeadline.style.display = 'block';
+                deadline.setDate(deadline.getDate() + 3); // 3 días impugnación
+                lblFile.innerText = 'Subir Escrito / Pantallazo de Impugnación';
+            } else if (tipo === 'final') {
+                divDeadline.style.display = 'none';
+                lblFile.innerText = 'Subir Fallo / Respuesta Final (PDF/Imagen)';
+            }
+
+            document.getElementById('etapa-deadline').value = toLocalInputString(deadline);
+        }
+
+        function guardarNuevaEtapa() {
+            const proc = procesosCola.find(p => p.id === procesoIdParaEtapa);
+            if (!proc) return;
+
+            const tipo = document.getElementById('etapa-tipo').value;
+            const rad = document.getElementById('etapa-radicado').value.trim();
+            const startVal = document.getElementById('etapa-start').value;
+            const deadlineVal = document.getElementById('etapa-deadline').value;
+            const fileInput = document.getElementById('etapa-file');
+
+            const titulos = {
+                reparto: 'Reparto Judicial',
+                admitida: 'Admitida (Auto Admisorio)',
+                alcance: 'Envío de Alcance',
+                noaceptada: 'No Aceptada / Inadmitida',
+                impugnacion: 'Impugnación de Tutela',
+                final: 'Fallo / Respuesta Final'
+            };
+
+            const tieneLimite = (tipo === 'admitida' || tipo === 'noaceptada' || tipo === 'impugnacion');
+
+            leerArchivoComoBase64(fileInput, (archivoObj) => {
+                proc.etapas.push({
+                    id: Date.now(),
+                    tipoEtapa: tipo,
+                    tituloEtapa: titulos[tipo],
+                    radicado: rad,
+                    startTime: new Date(startVal).getTime(),
+                    deadline: tieneLimite && deadlineVal ? new Date(deadlineVal).getTime() : null,
+                    tieneLimite: tieneLimite,
+                    archivo: archivoObj
+                });
+
+                proc.abierto = true;
+                ordenarProcesos();
+                guardarEnMemoria();
+                cerrarModalEtapa();
+                renderCola();
+            });
+        }
+
+        function editarRadicadoEtapa(procId, etapaId) {
+            const proc = procesosCola.find(p => p.id === procId);
+            if (!proc) return;
+            const etapa = proc.etapas.find(e => e.id === etapaId);
+            if (!etapa) return;
+
+            const nuevoRad = prompt("Ingresa o corrige el número de radicado / despacho:", etapa.radicado || "");
+            if (nuevoRad !== null) {
+                etapa.radicado = nuevoRad.trim();
+                guardarEnMemoria();
+                renderCola();
+            }
+        }
+
+        function subirSoporteEtapa(procId, etapaId, input) {
+            const proc = procesosCola.find(p => p.id === procId);
+            if (!proc) return;
+            const etapa = proc.etapas.find(e => e.id === etapaId);
+            if (!etapa) return;
+
+            leerArchivoComoBase64(input, (archivoObj) => {
+                if (archivoObj) {
+                    etapa.archivo = archivoObj;
+                    guardarEnMemoria();
+                    renderCola();
+                }
+            });
+        }
+
+        function corregirFechaEtapa(procId, etapaId) {
+            const proc = procesosCola.find(p => p.id === procId);
+            if (!proc) return;
+            const etapa = proc.etapas.find(e => e.id === etapaId);
+            if (!etapa || !etapa.tieneLimite) return;
+
+            const actualStr = toLocalInputString(new Date(etapa.deadline)).replace('T', ' ');
+            const nueva = prompt("Nueva fecha y hora límite (AAAA-MM-DD HH:MM):", actualStr);
+            if (nueva) {
+                const parsed = new Date(nueva.replace(' ', 'T')).getTime();
+                if (!isNaN(parsed)) {
+                    etapa.deadline = parsed;
+                    // Quitar de silenciados si se reprograma a futuro
+                    alarmasSilenciadasIds = alarmasSilenciadasIds.filter(id => id !== etapa.id);
+                    ordenarProcesos();
+                    guardarEnMemoria();
+                    renderCola();
+                } else {
+                    alert("Formato de fecha inválido. Usa AAAA-MM-DD HH:MM");
+                }
+            }
+        }
+
+        function verSoporte(procId, etapaId) {
+            const proc = procesosCola.find(p => p.id === procId);
+            const etapa = proc?.etapas.find(e => e.id === etapaId);
+            if (!etapa || !etapa.archivo) return;
+
+            const visor = document.getElementById('visor-contenido');
+            if (etapa.archivo.type === 'application/pdf') {
+                visor.innerHTML = `<iframe src="${etapa.archivo.data}" style="width:100%; height:78vh; border:none;"></iframe>`;
+            } else {
+                visor.innerHTML = `<img src="${etapa.archivo.data}" alt="Soporte">`;
+            }
+            document.getElementById('modal-archivo').style.display = 'flex';
+        }
+
+        function cerrarModalArchivo() {
+            document.getElementById('modal-archivo').style.display = 'none';
+            document.getElementById('visor-contenido').innerHTML = '';
+        }
+
+        function eliminarProceso(id) {
+            if(confirm("¿Estás seguro de eliminar todo este expediente y sus etapas?")) {
+                procesosCola = procesosCola.filter(p => p.id !== id);
+                guardarEnMemoria();
+                renderCola();
+                verificarEstadoAlarmaGlobal(); // Apaga alarma inmediatamente si ya no hay vencidos
+            }
+        }
+
+        function renderCola() {
+            const container = document.getElementById('queue-container');
+            if(procesosCola.length === 0) {
+                container.innerHTML = `<p style="color: var(--text-secondary); font-size: 14px;">No hay expedientes activos.</p>`;
+                return;
+            }
+
+            let html = '';
+            procesosCola.forEach((proc, index) => {
+                const isTutela = proc.tipo === 'tutela';
+                const isRevocatoria = proc.tipo === 'revocatoria';
+                let boxClass = isTutela ? 'tutela' : (isRevocatoria ? 'warning-box' : '');
+                
+                // Obtener último radicado registrado para mostrarlo en el encabezado plegado
+                const ultRadicado = [...proc.etapas].reverse().find(e => e.radicado)?.radicado || '';
+
+                html += `
+                    <div class="process-card ${boxClass}" id="proc-card-${proc.id}">
+                        <div class="process-header" onclick="toggleProcesoAcordeon(${proc.id})">
+                            <div style="flex:1;">
+                                <div style="font-weight:700; font-size:15px; color: ${isTutela ? 'var(--danger)' : (isRevocatoria ? 'var(--warning)' : 'var(--primary)')};">
+                                    #${index + 1} [${proc.tipo.toUpperCase()}] ${proc.name}
+                                </div>
+                                <div style="font-size:12px; color:var(--text-secondary); margin-top:2px;">
+                                    ${ultRadicado ? `📄 Rad: <strong>${ultRadicado}</strong> • ` : ''}Etapas: ${proc.etapas.length}
+                                </div>
+                            </div>
+                            <span class="material-icons">${proc.abierto ? 'expand_less' : 'expand_more'}</span>
+                        </div>
+
+                        <div class="process-body ${proc.abierto ? 'open' : ''}">
+                            ${proc.etapas.map(et => `
+                                <div class="stage-box" id="stage-${et.id}">
+                                    <span class="stage-badge badge-${et.tipoEtapa}">${et.tituloEtapa}</span>
+                                    ${et.radicado ? `<div style="font-size:13px; margin-bottom:4px;">📄 <strong>Radicado:</strong> ${et.radicado}</div>` : ''}
+                                    
+                                    <div style="font-size:12px; color:var(--text-secondary); line-height:1.5;">
+                                        🕒 <strong>Entrada/Envío:</strong> ${new Date(et.startTime).toLocaleString()}<br>
+                                        ${et.tieneLimite && et.deadline ? `🛑 <strong>Límite:</strong> ${new Date(et.deadline).toLocaleString()}` : ''}
+                                    </div>
+
+                                    ${et.tieneLimite && et.deadline ? `
+                                        <div class="live-countdown" data-deadline="${et.deadline}" data-stageid="${et.id}" data-procid="${proc.id}" style="font-size:13px; font-weight:700; margin-top:6px;">
+                                            Calculando...
+                                        </div>
+                                    ` : ''}
+
+                                    <div class="actions-group">
+                                        <button class="btn btn-outline btn-sm" onclick="editarRadicadoEtapa(${proc.id}, ${et.id})">
+                                            <span class="material-icons" style="font-size:14px;">tag</span> ${et.radicado ? 'Editar Radicado' : 'Agregar Radicado'}
+                                        </button>
+
+                                        <label class="btn btn-outline btn-sm" style="margin:0; cursor:pointer;">
+                                            <span class="material-icons" style="font-size:14px;">upload_file</span> ${et.archivo ? 'Cambiar Soporte' : 'Subir Soporte'}
+                                            <input type="file" accept="image/*,application/pdf" style="display:none;" onchange="subirSoporteEtapa(${proc.id}, ${et.id}, this)">
+                                        </label>
+
+                                        ${et.archivo ? `
+                                            <button class="btn btn-outline btn-sm" style="border-color:var(--primary); color:var(--primary);" onclick="verSoporte(${proc.id}, ${et.id})">
+                                                <span class="material-icons" style="font-size:14px;">visibility</span> Ver ${et.archivo.type === 'application/pdf' ? 'PDF' : 'Pantallazo'}
+                                            </button>
+                                        ` : ''}
+
+                                        ${et.tieneLimite ? `
+                                            <button class="btn btn-outline btn-sm" onclick="corregirFechaEtapa(${proc.id}, ${et.id})">
+                                                <span class="material-icons" style="font-size:14px;">schedule</span> Fecha
+                                            </button>
+                                        ` : ''}
+                                    </div>
+                                </div>
+                            `).join('')}
+
+                            <div class="actions-group" style="margin-top: 12px; border-top: 1px dashed var(--border); padding-top: 10px;">
+                                <button class="btn btn-success" style="flex:1;" onclick="abrirModalEtapa(${proc.id})">
+                                    <span class="material-icons">add_circle</span> Agregar Etapa (Admitida, Alcance, Impugnación...)
+                                </button>
+                                <button class="btn btn-danger btn-sm" onclick="eliminarProceso(${proc.id})">
+                                    <span class="material-icons">delete</span> Eliminar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+            actualizarContadores();
+        }
+
+        // CUADERNO DE TAREAS
+        function agregarTarea() {
+            const desc = document.getElementById('task-desc').value.trim();
+            const timeVal = document.getElementById('task-time').value;
+            if(!desc || !timeVal) { alert("Ingresa la descripción y la hora."); return; }
+
+            tareasDia.push({
+                id: Date.now(),
+                desc,
+                time: new Date(timeVal).getTime(),
+                completed: false,
+                completedAt: null
+            });
+
+            tareasDia.sort((a, b) => a.time - b.time);
+            guardarEnMemoria();
+            document.getElementById('task-desc').value = '';
+            document.getElementById('task-time').value = '';
+            renderTareas();
+        }
+
+        function toggleCompletada(id) {
+            const tarea = tareasDia.find(t => t.id === id);
+            if(tarea) {
+                tarea.completed = !tarea.completed;
+                tarea.completedAt = tarea.completed ? new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : null;
+                guardarEnMemoria();
+                renderTareas();
+            }
+        }
+
+        function eliminarTarea(id) {
+            if(confirm("¿Deseas BORRAR esta tarea?")) {
+                tareasDia = tareasDia.filter(t => t.id !== id);
+                guardarEnMemoria();
+                renderTareas();
+            }
+        }
+
+        function renderTareas() {
+            const container = document.getElementById('tasks-list-container');
+            if(tareasDia.length === 0) {
+                container.innerHTML = `<p style="color: var(--text-secondary); font-size: 14px;">No hay tareas registradas.</p>`;
+                return;
+            }
+
+            let html = '';
+            tareasDia.forEach(t => {
+                const horaLegible = new Date(t.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                html += `
+                    <div class="task-item ${t.completed ? 'completed' : ''}">
+                        <div style="display: flex; align-items: center; gap: 10px; flex: 1;">
+                            <input type="checkbox" ${t.completed ? 'checked' : ''} onclick="toggleCompletada(${t.id})" style="width: 22px; height: 22px; margin:0; cursor:pointer;">
+                            <div>
+                                <strong style="font-size: 14px;">[${horaLegible}]</strong> <span style="font-size: 14px;">${t.desc}</span>
+                                <div class="task-countdown" data-time="${t.time}" style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;"></div>
+                                ${t.completed ? `<span style="font-size: 11px; color: var(--success); display:block;">✔ Hecho a las ${t.completedAt}</span>` : ''}
+                            </div>
+                        </div>
+                        <button class="btn btn-danger btn-sm" onclick="eliminarTarea(${t.id})">Borrar</button>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        // GENERADOR DE REPORTE PDF CON TRAZABILIDAD DE ETAPAS
+        function generarPDFRegistro() {
+            let contenidoHtml = `
+                <html>
+                <head>
+                    <title>Reporte Procesal - Gestor Legal Pro</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; padding: 20px; color: #222; }
+                        h1 { color: #1a73e8; border-bottom: 2px solid #1a73e8; padding-bottom: 6px; font-size: 20px; }
+                        h2 { margin-top: 25px; color: #333; border-bottom: 1px solid #ccc; font-size: 16px; }
+                        .proc { margin-bottom: 18px; padding: 12px; border: 1px solid #bbb; border-radius: 6px; background: #fafafa; }
+                        .etapa { margin-left: 15px; margin-top: 8px; padding-left: 10px; border-left: 3px solid #1a73e8; font-size: 13px; }
+                    </style>
+                </head>
+                <body>
+                    <h1>GESTOR LEGAL PRO - BITÁCORA DE EXPEDIENTES</h1>
+                    <p style="font-size:13px;"><strong>Generado el:</strong> ${new Date().toLocaleString()}</p>
+                    <h2>1. Expedientes y Trazabilidad Procesal</h2>
+            `;
+
+            if(procesosCola.length === 0) {
+                contenidoHtml += `<p>No hay expedientes registrados.</p>`;
+            } else {
+                procesosCola.forEach((p, i) => {
+                    contenidoHtml += `
+                        <div class="proc">
+                            <strong>#${i+1} [${p.tipo.toUpperCase()}] ${p.name}</strong>
+                            ${p.etapas.map(e => `
+                                <div class="etapa">
+                                    <strong>• ${e.tituloEtapa}</strong> ${e.radicado ? `(Rad: ${e.radicado})` : ''}<br>
+                                    Entrada: ${new Date(e.startTime).toLocaleString()}
+                                    ${e.tieneLimite && e.deadline ? ` | Límite: ${new Date(e.deadline).toLocaleString()}` : ''}
+                                    ${e.archivo ? ` | Soporte adjunto: ${e.archivo.name}` : ''}
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+                });
+            }
+
+            contenidoHtml += `<h2>2. Cuaderno de Tareas y Citas</h2>`;
+            if(tareasDia.length === 0) {
+                contenidoHtml += `<p>No hay tareas registradas.</p>`;
+            } else {
+                tareasDia.forEach((t, i) => {
+                    contenidoHtml += `
+                        <div class="proc">
+                            <strong>#${i+1} [${new Date(t.time).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}]</strong> ${t.desc} — 
+                            <em>${t.completed ? 'Completada a las ' + t.completedAt : 'Pendiente'}</em>
+                        </div>
+                    `;
+                });
+            }
+
+            contenidoHtml += `</body></html>`;
+            const ventanaPdf = window.open('', '_blank');
+            ventanaPdf.document.write(contenidoHtml);
+            ventanaPdf.document.close();
+            ventanaPdf.focus();
+            setTimeout(() => { ventanaPdf.print(); }, 400);
+        }
+
+        // BUCLE GLOBAL DE CONTADORES, TITILADO Y VERIFICACIÓN DE ALARMA
+        function verificarEstadoAlarmaGlobal() {
+            const now = Date.now();
+            let debeSonar = false;
+
+            procesosCola.forEach(p => {
+                p.etapas.forEach(et => {
+                    if (et.tieneLimite && et.deadline && et.deadline < now && !alarmasSilenciadasIds.includes(et.id)) {
+                        debeSonar = true;
+                    }
+                });
+            });
+
+            if (debeSonar && !isMuted) {
+                dispararAlarmaContinua();
+            } else {
+                detenerAudioFisico();
+            }
+        }
+
+        function actualizarContadores() {
+            const now = Date.now();
+            
+            document.querySelectorAll('.live-countdown').forEach(el => {
+                const deadline = parseInt(el.getAttribute('data-deadline'));
+                const stageId = parseInt(el.getAttribute('data-stageid'));
+                const procId = parseInt(el.getAttribute('data-procid'));
+                
+                const stageBox = document.getElementById(`stage-${stageId}`);
+                const procCard = document.getElementById(`proc-card-${procId}`);
+                const distance = deadline - now;
+
+                if(distance < 0) {
+                    el.innerHTML = `<span style="color: var(--danger);">🚨 ¡TIEMPO VENCIDO!</span>`;
+                    if(stageBox) stageBox.classList.add('titilando-alerta');
+                    if(procCard) procCard.classList.add('titilando-alerta');
+                } else if(distance <= 3600000) {
+                    const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                    const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+                    const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+                    el.innerHTML = `<span style="color: var(--warning);">⚠️ MENOS DE 1 HORA: ${hours}h ${minutes}m ${seconds}s</span>`;
+                    if(stageBox) stageBox.classList.add('titilando-advertencia');
+                    if(procCard) procCard.classList.add('titilando-advertencia');
+                } else {
+                    const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+                    const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                    const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+                    const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+                    el.innerHTML = `⏳ Faltan: ${days}d ${hours}h ${minutes}m ${seconds}s`;
+                    if(stageBox) {
+                        stageBox.classList.remove('titilando-alerta', 'titilando-advertencia');
+                    }
+                    if(procCard) {
+                        procCard.classList.remove('titilando-alerta', 'titilando-advertencia');
+                    }
+                }
+            });
+
+            verificarEstadoAlarmaGlobal();
+
+            document.querySelectorAll('.task-countdown').forEach(el => {
+                const targetTime = parseInt(el.getAttribute('data-time'));
+                const distance = targetTime - now;
+                if(distance < 0) { el.innerHTML = `<span style="color: var(--danger);">⏰ Hora alcanzada o pasada</span>`; return; }
+                const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+                el.innerHTML = `⏰ Faltan: ${hours}h ${minutes}m ${seconds}s`;
+            });
+        }
+
+        setInterval(actualizarContadores, 1000);
+
+        function toggleTheme() {
+            const body = document.body;
+            const icon = document.getElementById('theme-icon');
+            if (body.getAttribute('data-theme') === 'light') {
+                body.setAttribute('data-theme', 'dark');
+                icon.textContent = 'light_mode';
+            } else {
+                body.setAttribute('data-theme', 'light');
+                icon.textContent = 'dark_mode';
+            }
+        }
+
+        // INICIALIZAR
+        renderCola();
+        renderTareas();
+    </script>
+</body>
+</html>
